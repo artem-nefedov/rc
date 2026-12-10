@@ -68,9 +68,6 @@ require('lazy').setup({
     },
   },
 
-  -- :GBrowse BitBucket support
-  'tommcdo/vim-fubitive',
-
   -- Surround bindings
   'kylechui/nvim-surround',
 
