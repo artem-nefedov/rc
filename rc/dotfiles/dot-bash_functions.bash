@@ -531,6 +531,28 @@ set_approvers() {
 	gh api -X PATCH '/repos/{owner}/{repo}/properties/values' \
 		-F "properties[][property_name]=${1}-approvers" -F "properties[][value]=${approvers}" \
 		-F "properties[][property_name]=team" -F "properties[][value]=${team}"
+
+	typeset -gA _set_approvers_status_checks
+	local repo
+	repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || return 1
+
+	if [ "$2" -eq 0 ]; then
+		local status_checks
+		status_checks=$(gh api '/repos/{owner}/{repo}/properties/values' \
+			--jq '(.[] | select(.property_name == "status-checks") | .value) // []')
+		if [ "$status_checks" != '[]' ]; then
+			_set_approvers_status_checks[$repo]=$status_checks
+		fi
+		gh api -X PATCH '/repos/{owner}/{repo}/properties/values' --input - <<-'JSON'
+			{"properties":[{"property_name":"status-checks","value":[]}]}
+		JSON
+	elif [ -n "${_set_approvers_status_checks[$repo]:-}" ]; then
+		if jq -n --argjson value "${_set_approvers_status_checks[$repo]}" \
+			'{"properties":[{"property_name":"status-checks","value":$value}]}' |
+			gh api -X PATCH '/repos/{owner}/{repo}/properties/values' --input -; then
+			unset "_set_approvers_status_checks[$repo]"
+		fi
+	fi
 }
 
 if [ -n "$ZSH_VERSION" ]; then
