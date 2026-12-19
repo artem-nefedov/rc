@@ -3,14 +3,13 @@
 local keymaps = require('helpme.keymaps')
 local nmap = keymaps.nmap
 local cmap = keymaps.cmap
-local find_git_root = require('helpme.fs').find_git_root
 
 -- Remap for dealing with word wrap
 nmap('k', "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
 nmap('j', "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
 
 -- ; for command menu
-nmap(';', 'q:i', { silent = true })
+nmap('q;', 'q:i', { silent = true })
 
 -- ZA to quit everything
 nmap('ZA', vim.cmd.quitall, { desc = 'Quit everything' })
