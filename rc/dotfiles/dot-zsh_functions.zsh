@@ -26,8 +26,10 @@ chpwd()
 
 		if [[ "${AWS_ACCESS_KEY_ID+x} ${AWS_SECRET_ACCESS_KEY+x} ${AWS_SESSION_TOKEN+x}" == *x* ]]; then
 			aws_profile='SESSION'
-		else
+		elif [ -n "${AWS_PROFILE-}" ]; then
 			aws_profile="${AWS_PROFILE-}${AWS_REGION+@${AWS_REGION}}"
+		else
+			aws_profile='--'
 		fi
 
 		gh_profile=$(yq -e '.["github.com"].user' "$HOME/.config/gh/hosts.yml" || echo '')
