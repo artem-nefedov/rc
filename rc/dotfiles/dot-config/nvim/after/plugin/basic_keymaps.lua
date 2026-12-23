@@ -11,23 +11,6 @@ nmap('j', "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
 -- ; for command menu
 nmap('q;', 'q:i', { silent = true })
 
--- The ui2 message pager maps `q` to close its window, but without `nowait`,
--- so our global `q;` makes that `q` wait for 'timeoutlen' before closing. ui2
--- re-sets its mapping whenever it reconfigures the (reused) pager buffer, so a
--- one-shot FileType hook loses the race on the first keypress. Re-apply ours
--- (with `nowait`) every time the pager window is entered, which happens after
--- ui2 has set its own mapping and before any key is pressed. Same trick as
--- :checkhealth.
-vim.api.nvim_create_autocmd('WinEnter', {
-  callback = function()
-    if vim.bo.filetype == 'pager' then
-      vim.keymap.set('n', 'q', '<Cmd>wincmd c<CR>',
-        { buffer = 0, silent = true, nowait = true })
-    end
-  end,
-  desc = 'Close ui2 pager with q without q; timeout',
-})
-
 -- ZA to quit everything
 nmap('ZA', vim.cmd.quitall, { desc = 'Quit everything' })
 
