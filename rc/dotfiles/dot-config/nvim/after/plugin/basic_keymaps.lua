@@ -9,7 +9,7 @@ nmap('k', "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
 nmap('j', "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
 
 -- ; for command menu
-nmap('q;', 'q:i', { silent = true })
+nmap('<leader>;', 'q:i', { silent = true })
 
 -- ZA to quit everything
 nmap('ZA', vim.cmd.quitall, { desc = 'Quit everything' })
