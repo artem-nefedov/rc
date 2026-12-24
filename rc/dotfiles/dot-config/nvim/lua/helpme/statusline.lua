@@ -263,15 +263,17 @@ local function render_trouble(hl, label)
   })
 end
 
-local function render_fugitive(hl, label)
-  local head = vim.b.gitsigns_head or vim.fn.FugitiveHead()
+local function render_fugitive(hl, _label)
+  -- Mirrors lualine's builtin fugitive extension: section a is the fugitive
+  -- branch (icon + FugitiveHead, no mode label), the middle is empty, and
+  -- section z is the location. See lualine/extensions/fugitive.lua.
+  local head = vim.fn.FugitiveHead()
   return table.concat({
-    hl.a .. ' ' .. label .. ' ',
-    hl.b .. ' ' .. (head ~= '' and " " .. head or '') .. ' ',
+    hl.a .. "  " .. head .. " ",
     '%<',
-    hl.c .. ' %f',
+    hl.c,
     '%=',
-    hl.a .. ' fugitive ',
+    hl.a .. ' ' .. location() .. ' ',
   })
 end
 
@@ -435,29 +437,33 @@ function M.setup()
     end,
   })
 
-  -- Keep the statusline fresh on the same signals lualine refreshes on, so
-  -- branch, diff, location, mode, etc. update promptly (and inactive windows
-  -- re-dim). CursorMovedI is left out on purpose: statusline content doesn't
-  -- change between keystrokes (only the column, which Neovim's ruler already
-  -- repaints), so refreshing on every insert-mode keystroke would be wasted
-  -- work. CursorHoldI still refreshes once you pause typing. BufWritePost is
-  -- handled by the whitespace autocmd above.
-  vim.api.nvim_create_autocmd({
-    'WinEnter', 'BufEnter', 'SessionLoadPost',
-    'FileChangedShellPost', 'VimResized', 'FileType',
-    'CursorMoved', 'ModeChanged',
-  }, {
+  -- Most statusline-relevant events (WinEnter, BufEnter, FileType, VimResized,
+  -- CursorMoved, ModeChanged) already mark the statusline dirty, and because
+  -- our 'statusline' is a "%!" expression, Neovim re-evaluates it on its next
+  -- scheduled redraw -- so we don't force anything for those. Forcing an
+  -- immediate redrawstatus! during those events (as a lualine-style refresh)
+  -- repaints mid-command and shows transient buffer state (e.g. the flash of
+  -- the old buffer while :Git builds the fugitive window).
+  --
+  -- Only events that fire while Neovim is otherwise idle -- so no redraw is
+  -- scheduled on its own -- need a manual nudge. Those update the current
+  -- buffer's content (branch/diff, session state), so a plain redrawstatus
+  -- (current window only, no bang) is enough and avoids the all-window,
+  -- eager repaint the bang forces.
+  vim.api.nvim_create_autocmd({ 'SessionLoadPost', 'FileChangedShellPost' }, {
     group = group,
     pattern = '*',
-    command = 'redrawstatus!',
+    command = 'redrawstatus',
   })
 
   -- gitsigns updates its status dict asynchronously; redraw when it signals
-  -- so branch/diff refresh without waiting for the next user action.
+  -- so branch/diff refresh without waiting for the next user action. This
+  -- fires while idle (no scheduled redraw) and only affects the focused
+  -- buffer's branch/diff, so a plain current-window redraw is enough.
   vim.api.nvim_create_autocmd('User', {
     group = group,
     pattern = 'GitSignsUpdate',
-    command = 'redrawstatus!',
+    command = 'redrawstatus',
   })
 end
 
