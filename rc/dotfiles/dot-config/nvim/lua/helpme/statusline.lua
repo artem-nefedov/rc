@@ -108,6 +108,13 @@ local function join(parts, hl)
   return table.concat(out, sep)
 end
 
+-- Escape "%" so user-derived text (branch names, paths, filetypes, ...) is not
+-- interpreted as statusline format items. Mirrors lualine's utils.stl_escape;
+-- a branch like "feat/100%done" would otherwise have "%d" expanded.
+local function stl_escape(s)
+  return (tostring(s):gsub('%%', '%%%%'))
+end
+
 local function current_mode()
   local m = vim.api.nvim_get_mode().mode
   return mode_map[m] or mode_map[m:sub(1, 1)] or { name = 'Normal', label = m:upper() }
@@ -130,6 +137,7 @@ local function git_branch()
   if head == nil or head == '' then
     return ''
   end
+  head = stl_escape(head)
   return " " .. head
 end
 
@@ -204,34 +212,35 @@ local function render_terminal(hl, label)
   label = center(label, #'TERMINAL')
   local b = {}
   if vim.b.terminal_git_branch and vim.b.terminal_git_branch ~= '' then
-    b[#b + 1] = hl.b .. " " .. vim.b.terminal_git_branch
+    b[#b + 1] = hl.b .. " " .. stl_escape(vim.b.terminal_git_branch)
   end
   if vim.b.terminal_kube_ctx and vim.b.terminal_kube_ctx ~= '' then
-    b[#b + 1] = hl.b .. '󱃾 ' .. vim.b.terminal_kube_ctx
+    b[#b + 1] = hl.b .. '󱃾 ' .. stl_escape(vim.b.terminal_kube_ctx)
   end
   if vim.b.terminal_aws_profile and vim.b.terminal_aws_profile ~= '' then
-    b[#b + 1] = hl.b .. " " .. vim.b.terminal_aws_profile
+    b[#b + 1] = hl.b .. " " .. stl_escape(vim.b.terminal_aws_profile)
   end
   if vim.b.terminal_gh_profile and vim.b.terminal_gh_profile ~= '' then
-    b[#b + 1] = hl.b .. " " .. vim.b.terminal_gh_profile
+    b[#b + 1] = hl.b .. " " .. stl_escape(vim.b.terminal_gh_profile)
   end
   local section_b = #b > 0 and (hl.b .. ' ' .. join(b, hl.b) .. ' ') or ''
-  local cwd = vim.fn.fnamemodify(vim.b.terminal_pwd or vim.fn.getcwd(), ':~:.')
+  local cwd = stl_escape(vim.fn.fnamemodify(vim.b.terminal_pwd or vim.fn.getcwd(), ':~:.'))
   -- "%<" marks where Neovim truncates when the line doesn't fit. lualine puts
   -- it before the first section past "b", so section a (mode) and section b
   -- (branch/kube/aws/gh) stay intact and the cwd shortens from the left.
+  -- Location is lualine's section z, which maps to the section-"a" highlight.
   return table.concat({
     hl.a .. ' ' .. label .. ' ',
     section_b,
     '%<',
     hl.c .. ' ' .. cwd,
     '%=',
-    hl.b .. ' ' .. location() .. ' ',
+    hl.a .. ' ' .. location() .. ' ',
   })
 end
 
 local function render_oil(hl, label)
-  local dir = require('oil').get_current_dir() or ''
+  local dir = stl_escape(require('oil').get_current_dir() or '')
   return table.concat({
     hl.a .. ' ' .. label .. ' ',
     hl.b .. ' ' .. dir .. ' ',
@@ -251,13 +260,14 @@ local function render_trouble(hl, label)
     end
     text = table.concat(words, ' ')
   end
+  text = stl_escape(text)
   return table.concat({
     hl.a .. ' ' .. label .. ' ',
     hl.b .. ' ' .. text .. ' ',
     '%<',
     hl.c,
     '%=',
-    hl.c .. ' ' .. vim.bo.filetype .. ' ',
+    hl.c .. ' ' .. stl_escape(vim.bo.filetype) .. ' ',
     hl.b .. ' ' .. progress() .. ' ',
     hl.a .. ' ' .. location() .. ' ',
   })
@@ -267,7 +277,7 @@ local function render_fugitive(hl, _label)
   -- Mirrors lualine's builtin fugitive extension: section a is the fugitive
   -- branch (icon + FugitiveHead, no mode label), the middle is empty, and
   -- section z is the location. See lualine/extensions/fugitive.lua.
-  local head = vim.fn.FugitiveHead()
+  local head = stl_escape(vim.fn.FugitiveHead())
   return table.concat({
     hl.a .. "  " .. head .. " ",
     '%<',
@@ -277,12 +287,18 @@ local function render_fugitive(hl, _label)
   })
 end
 
-local function render_dapui(hl, label)
+local function render_dapui(hl, _label)
+  -- Mirrors lualine's builtin nvim-dap-ui extension: the only section is a,
+  -- holding the filename (tail, no modified/readonly flags). Everything else
+  -- is the empty section-c divider. See lualine/extensions/nvim-dap-ui.lua
+  -- (lualine_a = { { 'filename', file_status = false } }).
+  local name = stl_escape(vim.fn.expand('%:t'))
+  if name == '' then
+    name = '[No Name]'
+  end
   return table.concat({
-    hl.a .. ' ' .. label .. ' ',
-    '%<',
-    hl.c .. ' ' .. vim.bo.filetype,
-    '%=',
+    hl.a .. ' ' .. name .. ' ',
+    hl.c .. '%=',
   })
 end
 
@@ -327,7 +343,7 @@ local function render_default(hl, label)
   local section_x = {}
   for _, v in ipairs(x) do
     if v ~= nil and v ~= '' then
-      section_x[#section_x + 1] = v
+      section_x[#section_x + 1] = stl_escape(v)
     end
   end
   section_x = #section_x > 0 and (hl.c .. ' ' .. join(section_x, hl.c) .. ' ') or ''
