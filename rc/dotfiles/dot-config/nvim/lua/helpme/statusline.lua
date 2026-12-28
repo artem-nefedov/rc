@@ -421,8 +421,7 @@ end
 function M.setup()
   setup_highlights()
 
-  -- the mode indicator lives in the statusline now
-  vim.o.showmode = false
+  vim.o.showmode = true
   vim.o.statusline = "%!v:lua.require'helpme.statusline'.render()"
 
   local group = vim.api.nvim_create_augroup('helpme_statusline', { clear = true })
