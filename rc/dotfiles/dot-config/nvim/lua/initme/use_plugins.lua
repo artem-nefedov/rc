@@ -58,15 +58,10 @@ require('lazy').setup({
   -- complete jira issues
   'artem-nefedov/cmp-jira-issues.nvim',
 
-  -- statusline
-  {
-    'nvim-lualine/lualine.nvim',
-    dependencies = {
-      'tpope/vim-fugitive',
-      'tpope/vim-rhubarb',
-      require('plugme.gitsigns'),
-    },
-  },
+  -- git integration
+  'tpope/vim-fugitive',
+  'tpope/vim-rhubarb',
+  require('plugme.gitsigns'),
 
   -- Surround bindings
   'kylechui/nvim-surround',

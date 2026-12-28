@@ -55,7 +55,7 @@ local term_init = function(args)
   vim.keymap.set({ 'n', 'v' }, 'gJ', function() term_modifiable('gJ') end,
     { buffer = true, desc = 'Make term buffer modifiable and [J]oin lines (no spaces)' })
 
-  require('lualine').refresh()
+  vim.cmd.redrawstatus()
   -- nmap <buffer> R :call chansend(&channel, "\<lt>c-a>\<lt>c-k>. ~/.zshrc\<lt>cr>")<cr>
   -- nnoremap <buffer> <c-w><c-l> :call Terminal_reset()<cr>
   -- nnoremap <buffer> D "tyiW:call Terminal_open()<cr>
@@ -147,6 +147,7 @@ vim.api.nvim_create_user_command('TerminalStatusUpdate', function(opts)
       vim.cmd.lcd({ args = { opts.fargs[2] }, mods = { silent = true } })
     end)
   end
+  vim.cmd.redrawstatus({ bang = true })
 end, { desc = 'Called by chpwd() hook function in zsh', nargs = '+' })
 
 vim.api.nvim_create_user_command('TerminalOpen', function(opts)
